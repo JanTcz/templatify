@@ -13,9 +13,9 @@ test('targetDirs: claude, codex, a plugin folder', () => {
 });
 
 test('readConfig: defaults, settings, and what is wrong with them', (t) => {
-  assert.deepEqual(readConfig(project(t)), { sources: ['.'], targets: ['claude'], tools: [] });
+  assert.deepEqual(readConfig(project(t)), { sources: ['.'], targets: ['claude'], tools: [], models: { cheap: 'haiku', mid: 'sonnet', strong: 'opus' } });
   assert.deepEqual(readConfig(project(t, { [CONFIG]: '' })).targets, ['claude']);
-  assert.deepEqual(readConfig(project(t, { [CONFIG]: 'sources: [src]\ntargets: [codex, "plugin:p"]\n' })), { sources: ['src'], targets: ['codex', 'plugin:p'], tools: [] });
+  assert.deepEqual(readConfig(project(t, { [CONFIG]: 'sources: [src]\ntargets: [codex, "plugin:p"]\n' })), { sources: ['src'], targets: ['codex', 'plugin:p'], tools: [], models: { cheap: 'haiku', mid: 'sonnet', strong: 'opus' } });
   const bad = (content, message) => assert.throws(() => readConfig(project(t, { [CONFIG]: content })), (e) => e instanceof ConfigError && message.test(e.message));
   bad('a: [', /^templatify.yaml: /);
   bad('output: [x]\n', /unknown setting "output"/);

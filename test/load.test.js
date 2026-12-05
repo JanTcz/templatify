@@ -5,7 +5,7 @@ import { RULE, RULE_BODY, brief, project } from './helpers.js';
 
 const one = (t, file, content) => load(project(t, { [file]: content }), file);
 
-test('discover: the four kinds, in the given folders, not in node_modules, .git or skipped folders', (t) => {
+test('discover: the five kinds, in the given folders, not in node_modules, .git or skipped folders', (t) => {
   const dir = project(t, {
     'a/x.skill.yaml': '',
     'a/y.agent.yml': '',
@@ -16,10 +16,11 @@ test('discover: the four kinds, in the given folders, not in node_modules, .git 
     'node_modules/m/p.skill.yaml': '',
     '.git/q.skill.yaml': '',
     'out/skills/r.skill.yaml': '',
+    'd/project.instructions.yaml': '',
   });
-  assert.deepEqual(discover(dir, ['.'], ['out']), ['a/x.skill.yaml', 'a/y.agent.yml', 'b/z.partial.yaml', 'c/shared/w.rule.yaml']);
+  assert.deepEqual(discover(dir, ['.'], ['out']), ['a/x.skill.yaml', 'a/y.agent.yml', 'b/z.partial.yaml', 'c/shared/w.rule.yaml', 'd/project.instructions.yaml']);
   assert.deepEqual(discover(dir, ['b', 'b', 'missing']), ['b/z.partial.yaml']);
-  assert.deepEqual(KINDS, ['skill', 'agent', 'partial', 'rule']);
+  assert.deepEqual(KINDS, ['skill', 'agent', 'partial', 'rule', 'instructions']);
   assert.ok(NAME.test('a.b_c-1') && !NAME.test('A') && !NAME.test('-a'));
   assert.deepEqual(problem('f', 2, 'm'), { level: 'error', file: 'f', line: 2, message: 'm' });
 });

@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LineCounter, isScalar, parseDocument } from 'yaml';
 
-export const KINDS = ['skill', 'agent', 'partial', 'rule'];
-const SUFFIX = /\.(skill|agent|partial|rule)\.ya?ml$/;
+export const KINDS = ['skill', 'agent', 'partial', 'rule', 'instructions'];
+const SUFFIX = /\.(skill|agent|partial|rule|instructions)\.ya?ml$/;
 const SKIP = new Set(['node_modules', '.git']);
 export const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 
@@ -44,7 +44,7 @@ const map = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const list = (v) => Array.isArray(v);
 
 const IMPORTS = ['partials', 'skills', 'agents', 'rules'];
-const an = (kind) => (kind === 'agent' ? 'an agent' : `a ${kind}`);
+const an = (kind) => (kind === 'agent' ? 'an agent' : kind === 'instructions' ? 'instructions' : `a ${kind}`);
 
 const COMMON = {
   name: { required: true, ok: string, type: 'a string' },
@@ -53,9 +53,16 @@ const COMMON = {
   metadata: { ok: map, type: 'a map' },
 };
 
+// A tier of model and capabilities, in no agent's words: each target says them in its own (validate checks them).
+const NEUTRAL = {
+  tier: { ok: () => true, type: 'a tier' },
+  capabilities: { ok: () => true, type: 'capabilities' },
+};
+
 export const SHAPES = {
   skill: {
     ...COMMON,
+    ...NEUTRAL,
     description: { ...COMMON.description, required: true },
     frontmatter: { ok: map, type: 'a map' },
     body: { ok: string, type: 'text' },
@@ -63,10 +70,16 @@ export const SHAPES = {
   },
   agent: {
     ...COMMON,
+    ...NEUTRAL,
     description: { ...COMMON.description, required: true },
     frontmatter: { ok: map, type: 'a map' },
     body: { ok: string, type: 'text' },
     prose_blocks: { ok: list, type: 'a list of { placement, body }' },
+  },
+  // A project's instructions: one source for AGENTS.md (and CLAUDE.md, which imports it).
+  instructions: {
+    ...COMMON,
+    body: { required: true, ok: string, type: 'text' },
   },
   partial: {
     ...COMMON,

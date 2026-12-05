@@ -1,6 +1,6 @@
 {
   "name": "templatify",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Skills and agents written once as YAML with shared partials: a skill that keeps the agent editing the sources, not the generated files.",
   "author": {
     "name": "Jan Truhlar",

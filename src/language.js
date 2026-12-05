@@ -126,7 +126,7 @@ export function validate(docs, registry, { tools = [] } = {}) {
       }
       for (const p of doc.params) if (!placed.has(p.name)) problems.push(problem(doc.file, p.line, `parameter "${p.name}" is never used in the body`));
     } else {
-      problems.push(...checkTools(doc, tools));
+      problems.push(...checkTools(doc, tools), ...checkNeutral(doc));
     }
   }
   problems.push(...cycles(edges, registry));
@@ -178,6 +178,35 @@ function checkTools(doc, extra) {
     const base = tool.replace(/\(.*\)$/, '');
     if (known.has(base) || /^mcp__[\w-]+(__[\w-]+)?$/.test(base)) continue;
     out.push(problem(doc.file, doc.lineOf(['frontmatter', key]), `unknown tool "${base}"${suggest(base, known)}; if it is yours, add it to tools in templatify.yaml`));
+  }
+  return out;
+}
+
+/** The tiers of model a source may name, and its capabilities with the tools each is in Claude Code's words. */
+export const TIERS = ['cheap', 'mid', 'strong'];
+export const CAPABILITIES = { read: ['Read', 'Grep', 'Glob'], edit: ['Edit', 'Write'], shell: ['Bash'], web: ['WebFetch', 'WebSearch'] };
+
+/** A tier and capabilities that are ones, and not said again in the frontmatter. */
+function checkNeutral(doc) {
+  const out = [];
+  const { tier, capabilities, frontmatter = {} } = doc.data;
+  const caps = Object.keys(CAPABILITIES);
+  if (tier !== undefined && !TIERS.includes(tier)) {
+    out.push(problem(doc.file, doc.lineOf(['tier']), `tier "${tier}" is not one${suggest(String(tier), TIERS)}; tiers are ${TIERS.join(', ')}`));
+  }
+  if (capabilities !== undefined && !(Array.isArray(capabilities) && capabilities.every((c) => typeof c === 'string'))) {
+    out.push(problem(doc.file, doc.lineOf(['capabilities']), `capabilities must be a list of ${caps.join(', ')}`));
+  } else {
+    for (const c of capabilities ?? []) {
+      if (!caps.includes(c)) out.push(problem(doc.file, doc.lineOf(['capabilities']), `capability "${c}" is not one${suggest(c, caps)}; capabilities are ${caps.join(', ')}`));
+    }
+  }
+  const said = [
+    ['tier', 'model'],
+    ['capabilities', doc.kind === 'agent' ? 'tools' : 'allowed-tools'],
+  ];
+  for (const [neutral, key] of said) {
+    if (neutral in doc.data && key in frontmatter) out.push(problem(doc.file, doc.lineOf(['frontmatter', key]), `${key} is said by ${neutral}; drop one of them`));
   }
   return out;
 }

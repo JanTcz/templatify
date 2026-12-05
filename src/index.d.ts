@@ -1,7 +1,15 @@
-export type Kind = 'skill' | 'agent' | 'partial' | 'rule';
+export type Kind = 'skill' | 'agent' | 'partial' | 'rule' | 'instructions';
+export type Tier = 'cheap' | 'mid' | 'strong';
+export type Capability = 'read' | 'edit' | 'shell' | 'web';
 
 export const KINDS: readonly Kind[];
 export const CONFIG: string;
+export const LEGACY_CONFIG: string;
+export const LEGACY_HEADER: string;
+export const DEFAULT_MODELS: Record<Tier, string>;
+export const TIERS: readonly Tier[];
+/** Each capability's tools in Claude Code's words. */
+export const CAPABILITIES: Record<Capability, readonly string[]>;
 export const VERSION: string;
 export const KNOWN_TOOLS: readonly string[];
 
@@ -20,6 +28,8 @@ export interface Config {
   targets: string[];
   /** Tool names of your own, besides Claude Code's and mcp__*. */
   tools: string[];
+  /** Each tier's model. */
+  models: Record<Tier, string>;
 }
 
 export interface Compiled {
@@ -31,7 +41,8 @@ export interface Compiled {
 
 export function readConfig(root: string): Config;
 export function targetDirs(target: string): { skills: string; agents: string | null } | null;
-export function compile(root: string): Compiled;
+/** `targets` and `models` given win over the config's. */
+export function compile(root: string, given?: { targets?: string[]; models?: Partial<Record<Tier, string>> }): Compiled;
 
 export function build(root: string, opts?: { force?: boolean }): {
   op: 'build';
@@ -48,7 +59,7 @@ export function init(root: string): { op: 'init'; ok: true; problems: []; create
 export function discover(root: string, sources: string[], skip?: string[]): string[];
 export function load(root: string, file: string): { doc: object | null; problems: Problem[] };
 export function validate(docs: object[], registry: object, opts?: { tools?: string[] }): Problem[];
-export function render(doc: object, registry: object): string;
+export function render(doc: object, registry: object, as?: { target?: string; models?: Record<Tier, string> }): string;
 export function renderBody(doc: object, registry: object): string;
 export function expandText(text: string, registry: object): string;
 

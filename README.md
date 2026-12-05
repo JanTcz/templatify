@@ -127,13 +127,21 @@ partials and rules only go into them.
 | `name` | Required. Lowercase letters, digits, `.`, `_`, `-`; the same as the file name |
 | `description` | Required, at most 1024 characters: agents read it to decide when to use the skill |
 | `imports` | `partials`, `rules`, `skills`, `agents`: lists of names. Everything the body uses, nothing it doesn't |
-| `frontmatter` | More frontmatter, as is: `allowed-tools`, `model`, `tools`, `argument-hint`… (not `name` or `description`) |
+| `tier` | `cheap`, `mid` or `strong`: the model, in no agent's words. Claude Code's targets write it as `model` (`haiku`, `sonnet`, `opus`, or the config's `models`) |
+| `capabilities` | A list of `read`, `edit`, `shell`, `web`. Claude Code's targets write them as `tools` (agents) or `allowed-tools` (skills): `Read, Grep, Glob`, `Edit, Write`, `Bash`, `WebFetch, WebSearch` |
+| `frontmatter` | More frontmatter, as is: `allowed-tools`, `model`, `tools`, `argument-hint`… (not `name` or `description`; not `model` with `tier`, nor the tools with `capabilities`) |
 | `body` | The text, with markers |
 | `prose_blocks` | Instead of `body`: `[{ placement, body }]`. Placements ending in `-intro` come first, `-outro` last, the rest in order |
 | `metadata` | Anything of your own; not written out |
 
 Fields starting with `$` are ignored; any other field is an error, so a typo
 in a field name doesn't go unnoticed.
+
+### Instructions
+
+A project's instructions (`*.instructions.yaml`: `name`, `description`, `imports`, `body`, `metadata`) are one source for
+`AGENTS.md`, which most agents read (Codex, Pi, others), and, when `claude` is a target, `CLAUDE.md` holding only
+`@AGENTS.md`. A project has one; its body takes the same markers as a skill's.
 
 ### Partials
 
@@ -232,7 +240,12 @@ a corpus of rules is shared, and most of it is unused in any one project.
 sources: [skills, agents, partials, rules]   # default: the whole project
 targets: [claude, codex, "plugin:dist"]
 tools: [MyDeployTool]
+models:                                      # each tier's model; default haiku, sonnet, opus
+  cheap: claude-haiku-5-5
 ```
+
+A `transcriber.yaml` (this tool's old name, cli-transcriber) is still read, with a warning to rename it, and the files
+cli-transcriber generated are still known as generated.
 
 | Target | Skills | Agents |
 |---|---|---|
@@ -265,6 +278,9 @@ In GitHub Actions:
 import { compile, build, check } from "@jantcz/templatify";
 
 const { problems, outputs } = compile('.');   // outputs: Map of path → Markdown, null on errors
+
+// For an agent of your own, with its models: the targets and models given win over the config's.
+const forRun = compile('.', { targets: ['claude'], models: { cheap: 'claude-haiku-5-5', mid: 'claude-sonnet-5-5' } });
 ```
 
 Types are in `src/index.d.ts`.
