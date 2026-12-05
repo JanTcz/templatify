@@ -18,10 +18,13 @@ export const DEFAULT_MODELS = { cheap: 'haiku', mid: 'sonnet', strong: 'opus' };
 const AGENTS_MD = 'AGENTS.md';
 const CLAUDE_MD = 'CLAUDE.md';
 
+// The agents that read .agents/skills (Codex, Pi, others) are one target: agents, and codex as its alias.
+const AGENTS_TARGETS = ['agents', 'codex'];
+
 /** Where each target puts skills and agents; agents only where the agent reads Markdown ones. */
 export function targetDirs(target) {
   if (target === 'claude') return { skills: '.claude/skills', agents: '.claude/agents' };
-  if (target === 'codex') return { skills: '.agents/skills', agents: null };
+  if (AGENTS_TARGETS.includes(target)) return { skills: '.agents/skills', agents: null };
   const plugin = /^plugin:(.+)$/.exec(target);
   if (plugin) return { skills: `${plugin[1]}/skills`, agents: `${plugin[1]}/agents` };
   return null;
@@ -69,12 +72,12 @@ function modelsOf(models) {
 
 function checkTargets(targets) {
   for (const t of targets) {
-    if (!targetDirs(t)) throw new ConfigError(`${CONFIG}: unknown target "${t}"; targets are claude, codex and plugin:<folder>`);
+    if (!targetDirs(t)) throw new ConfigError(`${CONFIG}: unknown target "${t}"; targets are claude, agents (codex) and plugin:<folder>`);
   }
 }
 
 // A target that reads Claude Code's frontmatter: claude, and a plugin (Claude Code's and Codex's plugins share it).
-const saysClaude = (target) => target !== 'codex';
+const saysClaude = (target) => !AGENTS_TARGETS.includes(target);
 
 /** The frontmatter of a skill or agent for a target: its tier and capabilities in the target's words, then its own fields. */
 function frontmatter(doc, target, models) {
@@ -158,15 +161,15 @@ const isGenerated = (content) => content.includes(HEADER) || content.includes(LE
 /** Generated files in the target folders that no source produces any more. */
 function stale(root, config, outputs) {
   // The instructions' files at the root, and every skill and agent file in each target's folders.
-  const candidates = [AGENTS_MD, CLAUDE_MD];
+  const candidates = new Set([AGENTS_MD, CLAUDE_MD]);
   for (const target of config.targets) {
     const dirs = targetDirs(target);
     const skills = path.join(root, dirs.skills);
-    if (fs.existsSync(skills)) for (const d of fs.readdirSync(skills)) candidates.push(`${dirs.skills}/${d}/SKILL.md`);
+    if (fs.existsSync(skills)) for (const d of fs.readdirSync(skills)) candidates.add(`${dirs.skills}/${d}/SKILL.md`);
     const agents = dirs.agents && path.join(root, dirs.agents);
-    if (agents && fs.existsSync(agents)) for (const f of fs.readdirSync(agents)) if (f.endsWith('.md')) candidates.push(`${dirs.agents}/${f}`);
+    if (agents && fs.existsSync(agents)) for (const f of fs.readdirSync(agents)) if (f.endsWith('.md')) candidates.add(`${dirs.agents}/${f}`);
   }
-  const found = candidates.filter((rel) => {
+  const found = [...candidates].filter((rel) => {
     const abs = path.join(root, rel);
     return !outputs.has(rel) && fs.existsSync(abs) && isGenerated(fs.readFileSync(abs, 'utf8'));
   });

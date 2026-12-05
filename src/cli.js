@@ -64,7 +64,7 @@ export function formatText(r) {
 
 const EXAMPLE_CONFIG = `# templatify: where the sources are and what to write.
 sources: [.]          # folders searched for *.skill.yaml, *.agent.yaml, *.partial.yaml, *.rule.yaml
-targets: [claude]     # claude (.claude/), codex (.agents/skills), plugin:<folder>
+targets: [claude]     # claude (.claude/), agents (.agents/skills; codex is its alias), plugin:<folder>
 tools: []             # tool names of your own, besides Claude Code's and mcp__*
 `;
 
