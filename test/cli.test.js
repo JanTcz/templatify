@@ -6,7 +6,7 @@ import { USAGE, UsageError, VERSION, formatText, init, main, parseArgs } from '.
 import { CONFIG } from '../src/project.js';
 import { BASIC, SHORT_RULE, exists, project, read, sink, write } from './helpers.js';
 
-const BIN = fileURLToPath(new URL('../bin/cli-transcriber.js', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/templatify.js', import.meta.url));
 
 async function cli(args, { cwd, tty = false } = {}) {
   const stdout = sink(tty);
@@ -30,7 +30,7 @@ test('build and check: JSON on a pipe, text on a terminal, exit codes', async (t
   const cwd = project(t, BASIC);
   const outdated = await cli(['check'], { cwd, tty: true });
   assert.equal(outdated.code, 1);
-  assert.equal(outdated.out, '.claude/agents/checker.md  missing\n.claude/skills/review/SKILL.md  missing\n✖ 2 outputs out of date: run cli-transcriber build\n');
+  assert.equal(outdated.out, '.claude/agents/checker.md  missing\n.claude/skills/review/SKILL.md  missing\n✖ 2 outputs out of date: run templatify build\n');
   const built = await cli(['build'], { cwd });
   assert.deepEqual([built.code, built.json().written.length], [0, 2]);
   assert.equal((await cli(['build', '--text'], { cwd })).out, '✔ 0 files written, 0 removed, 2 unchanged\n');
@@ -67,7 +67,7 @@ test('show: the rendered file, or the problems', async (t) => {
   assert.equal(s.code, 0);
   assert.match(s.out, /^---\nname: review\n[\s\S]*Ask checker\.\n$/);
   const missing = await cli(['show', 'nope', '--text'], { cwd });
-  assert.deepEqual([missing.code, missing.out], [1, 'transcriber.yaml  error  no skill, agent or rule named "nope"\n✖ 1 error\n']);
+  assert.deepEqual([missing.code, missing.out], [1, 'templatify.yaml  error  no skill, agent or rule named "nope"\n✖ 1 error\n']);
   assert.equal((await cli(['show', 'checker'], { cwd })).json().kind, 'agent');
   write(cwd, { 'rules/cite-it.rule.yaml': SHORT_RULE });
   assert.deepEqual((await cli(['show', 'rule:cite-it'], { cwd })).json(), {
@@ -98,10 +98,10 @@ test('errors: bad arguments and config exit 2, others are thrown', async (t) => 
   for (const args of [['frobnicate'], ['build', 'extra'], ['show'], ['show', 'a', 'b'], ['--root']]) {
     const r = await cli(args, { cwd: project(t) });
     assert.equal(r.code, 2, args.join(' '));
-    assert.match(r.err, /^cli-transcriber: /);
+    assert.match(r.err, /^templatify: /);
   }
   const config = await cli(['check'], { cwd });
-  assert.deepEqual([config.code, config.err], [2, 'cli-transcriber: transcriber.yaml: unknown target "cursor"; targets are claude, codex and plugin:<folder>\n']);
+  assert.deepEqual([config.code, config.err], [2, 'templatify: templatify.yaml: unknown target "cursor"; targets are claude, codex and plugin:<folder>\n']);
   // A folder that doesn't exist is an empty project; a file where a folder must go is not ours to handle.
   assert.equal((await cli(['check', '--root=missing'], { cwd: project(t) })).code, 0);
   await assert.rejects(cli(['build'], { cwd: project(t, { ...BASIC, '.claude': 'a file' }) }), /ENOTDIR|EEXIST/);

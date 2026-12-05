@@ -1,5 +1,5 @@
 {
-  "name": "cli-transcriber",
+  "name": "templatify",
   "version": "0.2.0",
   "description": "Skills and agents written once as YAML with shared partials: a skill that keeps the agent editing the sources, and a hook that stops edits to the generated files.",
   "author": {
@@ -7,8 +7,8 @@
     "email": "me@jant.cz",
     "url": "https://github.com/JanTcz"
   },
-  "homepage": "https://github.com/JanTcz/cli-transcriber",
-  "repository": "https://github.com/JanTcz/cli-transcriber",
+  "homepage": "https://github.com/JanTcz/templatify",
+  "repository": "https://github.com/JanTcz/templatify",
   "license": "MIT",
   "keywords": ["skills", "subagents", "templates", "partials"],
   "hooks": "./claude/hooks.json"

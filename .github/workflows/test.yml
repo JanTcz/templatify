@@ -45,8 +45,8 @@ jobs:
       - run: npm pack
       - run: |
           cd "$(mktemp -d)"
-          npm install --no-save "$GITHUB_WORKSPACE"/cli-transcriber-*.tgz
+          npm install --no-save "$GITHUB_WORKSPACE"/jantcz-templatify-*.tgz
           cp -R "$GITHUB_WORKSPACE"/examples/team project
-          npx cli-transcriber check --root=project
-          rm -r project/.claude && npx cli-transcriber build --root=project && npx cli-transcriber check --root=project
-          test -f node_modules/cli-transcriber/agents/claude/guard.mjs
+          npx @jantcz/templatify check --root=project
+          rm -r project/.claude && npx @jantcz/templatify build --root=project && npx @jantcz/templatify check --root=project
+          test -f node_modules/@jantcz/templatify/agents/claude/guard.mjs

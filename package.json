@@ -1,16 +1,16 @@
 {
-  "name": "cli-transcriber",
+  "name": "@jantcz/templatify",
   "version": "0.2.0",
   "description": "Write agent skills and subagents once, as YAML with shared partials, and get Markdown for Claude Code, Codex and plugins. Every partial, skill, agent and tool a source uses must exist and be declared; the build checks it all and says where.",
   "type": "module",
   "license": "MIT",
   "author": "Jan Truhlar <me@jant.cz>",
-  "homepage": "https://github.com/JanTcz/cli-transcriber#readme",
+  "homepage": "https://github.com/JanTcz/templatify#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JanTcz/cli-transcriber.git"
+    "url": "git+https://github.com/JanTcz/templatify.git"
   },
-  "bugs": "https://github.com/JanTcz/cli-transcriber/issues",
+  "bugs": "https://github.com/JanTcz/templatify/issues",
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
@@ -19,7 +19,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "cli-transcriber": "./bin/cli-transcriber.js"
+    "templatify": "./bin/templatify.js"
   },
   "files": [
     "src",

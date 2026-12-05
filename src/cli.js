@@ -1,4 +1,4 @@
-// The `cli-transcriber` command. JSON on a pipe (or with --json), text on a terminal.
+// The `templatify` command. JSON on a pipe (or with --json), text on a terminal.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,12 +6,12 @@ import { CONFIG, ConfigError, build, check, show } from './project.js';
 
 export const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-export const USAGE = `cli-transcriber ${VERSION}: skills and agents from YAML sources, with partials and checked references
+export const USAGE = `templatify ${VERSION}: skills and agents from YAML sources, with partials and checked references
 
-Usage: cli-transcriber <command> [--root=dir] [--json|--text]
+Usage: templatify <command> [--root=dir] [--json|--text]
 
   build        check every source, then write the skills and agents (and remove stale ones)
-    --force    overwrite files at output paths that cli-transcriber didn't write
+    --force    overwrite files at output paths that templatify didn't write
   check        check every source and that every output is up to date; writes nothing (CI)
   show NAME    print one skill or agent as it would be written, or a rule as {{rule:NAME}} puts it
                (skill:NAME, agent:NAME or rule:NAME when several share the name)
@@ -58,11 +58,11 @@ export function formatText(r) {
     const done = `✔ ${plural(r.written.length, 'file')} written, ${r.removed.length} removed, ${r.unchanged} unchanged`;
     return [...lines, ...r.written.map((f) => `  wrote ${f}`), ...r.removed.map((f) => `  removed ${f}`), done + (tally ? ` (${tally})` : '')].join('\n');
   }
-  if (!r.ok) return [...lines, ...r.outdated.map((o) => `${o.path}  ${o.why}`), `✖ ${plural(r.outdated.length, 'output')} out of date: run cli-transcriber build`].join('\n');
+  if (!r.ok) return [...lines, ...r.outdated.map((o) => `${o.path}  ${o.why}`), `✖ ${plural(r.outdated.length, 'output')} out of date: run templatify build`].join('\n');
   return [...lines, `✔ every source checks out and every output is up to date${tally ? ` (${tally})` : ''}`].join('\n');
 }
 
-const EXAMPLE_CONFIG = `# cli-transcriber: where the sources are and what to write.
+const EXAMPLE_CONFIG = `# templatify: where the sources are and what to write.
 sources: [.]          # folders searched for *.skill.yaml, *.agent.yaml, *.partial.yaml, *.rule.yaml
 targets: [claude]     # claude (.claude/), codex (.agents/skills), plugin:<folder>
 tools: []             # tool names of your own, besides Claude Code's and mcp__*
@@ -127,13 +127,13 @@ export async function main(args, io = {}) {
     else if (command === 'check' && !rest.length) result = check(root);
     else if (command === 'init' && !rest.length) result = init(root);
     else if (command === 'show' && rest.length === 1) result = show(root, rest[0]);
-    else throw new UsageError(`unknown command "${positional.join(' ')}"; cli-transcriber --help lists them`);
+    else throw new UsageError(`unknown command "${positional.join(' ')}"; templatify --help lists them`);
     const json = flags.json || (!isTTY && !flags.text);
     stdout.write(`${json ? JSON.stringify(result, null, 2) : formatText(result)}\n`);
     return result.ok ? 0 : 1;
   } catch (err) {
     if (!(err instanceof UsageError || err instanceof ConfigError)) throw err;
-    stderr.write(`cli-transcriber: ${err.message}\n`);
+    stderr.write(`templatify: ${err.message}\n`);
     return 2;
   }
 }

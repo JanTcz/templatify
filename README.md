@@ -1,14 +1,14 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="cli-transcriber" height="56">
+    <img src="assets/logo-light.svg" alt="templatify" height="56">
   </picture>
 </h1>
 
-[![test](https://github.com/JanTcz/cli-transcriber/actions/workflows/test.yml/badge.svg)](https://github.com/JanTcz/cli-transcriber/actions/workflows/test.yml)
-[![coverage: 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/JanTcz/cli-transcriber/actions/workflows/test.yml "Lines, branches and functions of src/; npm test fails below 100 %")
-[![npm](https://img.shields.io/npm/v/cli-transcriber)](https://www.npmjs.com/package/cli-transcriber)
-[![Socket Badge](https://socket.dev/api/badge/npm/package/cli-transcriber)](https://socket.dev/npm/package/cli-transcriber)
+[![test](https://github.com/JanTcz/templatify/actions/workflows/test.yml/badge.svg)](https://github.com/JanTcz/templatify/actions/workflows/test.yml)
+[![coverage: 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/JanTcz/templatify/actions/workflows/test.yml "Lines, branches and functions of src/; npm test fails below 100 %")
+[![npm](https://img.shields.io/npm/v/@jantcz/templatify)](https://www.npmjs.com/package/@jantcz/templatify)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/@jantcz/templatify)](https://socket.dev/npm/package/@jantcz/templatify)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Write agent skills and subagents once, as YAML with shared partials, and
@@ -51,7 +51,7 @@ body: |
   {{partial:evidence what="finding"}}
 ```
 
-`cli-transcriber build` turns them into `.claude/skills/review/SKILL.md` (and
+`templatify build` turns them into `.claude/skills/review/SKILL.md` (and
 `.claude/agents/…`, `.agents/skills/…` for Codex, or a plugin folder):
 [the whole example](examples/team), sources and output.
 
@@ -64,7 +64,7 @@ partials/report.partial.yaml:9  error  {{titel}} is not a parameter of this part
 skills/incident.skill.yaml:4  error  imports partial "evidense", which doesn't exist (did you mean "evidence"?)
 skills/incident.skill.yaml:11  error  partial "report" needs parameter "title"
 skills/incident.skill.yaml:15  error  uses partial "evidence" without importing it: add it to imports.partials
-skills/review.skill.yaml:7  error  unknown tool "Gerp" (did you mean "Grep"?); if it is yours, add it to tools in transcriber.yaml
+skills/review.skill.yaml:7  error  unknown tool "Gerp" (did you mean "Grep"?); if it is yours, add it to tools in templatify.yaml
 ✖ 6 errors; nothing written
 ```
 
@@ -90,9 +90,9 @@ skills/review.skill.yaml:7  error  unknown tool "Gerp" (did you mean "Grep"?); i
 ## Getting started
 
 ```bash
-npx cli-transcriber init      # transcriber.yaml, an example skill and partial
-npx cli-transcriber build     # check everything, then write .claude/skills/…
-npx cli-transcriber check     # in CI: sources valid, outputs up to date
+npx @jantcz/templatify init      # templatify.yaml, an example skill and partial
+npx @jantcz/templatify build     # check everything, then write .claude/skills/…
+npx @jantcz/templatify check     # in CI: sources valid, outputs up to date
 ```
 
 Commit the sources and the generated files: the agent reads the files, the
@@ -104,12 +104,12 @@ Claude Code:
 
 ```
 /plugin marketplace add JanTcz/marketplace
-/plugin install cli-transcriber@jantcz
+/plugin install templatify@jantcz
 ```
 
 Codex: `codex plugin marketplace add JanTcz/marketplace`, then enable
-`cli-transcriber@jantcz`. The skill is plain [Agent Skills](https://agentskills.io)
-Markdown ([`agents/skills/cli-transcriber/`](agents/skills/cli-transcriber/SKILL.md))
+`templatify@jantcz`. The skill is plain [Agent Skills](https://agentskills.io)
+Markdown ([`agents/skills/templatify/`](agents/skills/templatify/SKILL.md))
 for any other agent. The hook that blocks edits to generated files is Claude
 Code's; elsewhere the skill and the header in each file carry the message.
 
@@ -159,7 +159,7 @@ is text: braces in it stay braces.
 
 ### Rules
 
-A rule is a `*.rule.yaml` in the format of the framework cli-transcriber
+A rule is a `*.rule.yaml` in the format of the framework templatify
 comes from ([Origin](#origin)), read as it is: point `sources` at a folder of
 such rules and import them by name, without converting them.
 
@@ -221,12 +221,12 @@ a corpus of rules is shared, and most of it is unused in any one project.
 - a partial or a rule with several lines stands alone on its line
 - partials don't include each other in a loop (rules include nothing)
 - a name is defined once per kind
-- `allowed-tools` (skills) and `tools` (agents) name real tools: Claude Code's, `mcp__server__tool`, or yours from `transcriber.yaml`
+- `allowed-tools` (skills) and `tools` (agents) name real tools: Claude Code's, `mcp__server__tool`, or yours from `templatify.yaml`
 - a partial nobody uses is a warning; everything else is an error
 
 ## Configuration
 
-`transcriber.yaml` in the project root, all optional:
+`templatify.yaml` in the project root, all optional:
 
 ```yaml
 sources: [skills, agents, partials, rules]   # default: the whole project
@@ -247,7 +247,7 @@ tools: [MyDeployTool]
 | `build` | Check every source, then write the outputs and remove stale ones. `--force` overwrites files at output paths it didn't write |
 | `check` | Check every source and that every output exists and matches; writes nothing. For CI and pre-commit |
 | `show NAME` | One skill or agent as it would be written, or a rule as `{{rule:NAME}}` puts it (`skill:NAME`, `agent:NAME` or `rule:NAME` when several share the name) |
-| `init` | `transcriber.yaml` and an example; never overwrites |
+| `init` | `templatify.yaml` and an example; never overwrites |
 
 `--root=dir` for a project elsewhere; JSON when stdout isn't a terminal (or
 with `--json`), text otherwise (or with `--text`). Exit codes: `0` fine, `1`
@@ -256,13 +256,13 @@ problems in the sources or outdated outputs, `2` bad arguments or config.
 In GitHub Actions:
 
 ```yaml
-- run: npx -y cli-transcriber@0 check
+- run: npx -y @jantcz/templatify@0 check
 ```
 
 ## As a library
 
 ```js
-import { compile, build, check } from 'cli-transcriber';
+import { compile, build, check } from "@jantcz/templatify";
 
 const { problems, outputs } = compile('.');   // outputs: Map of path → Markdown, null on errors
 ```
@@ -293,7 +293,7 @@ three versions match, runs the tests and publishes to npm with provenance
 
 ## Origin
 
-cli-transcriber is the template part of the "agent language" of a larger
+templatify is the template part of the "agent language" of a larger
 agent framework, where a few hundred skills, agents and rules share partials.
 It keeps that framework's marker syntax and closes what it left open there:
 parameters are checked, imports are checked both ways, every check runs in one

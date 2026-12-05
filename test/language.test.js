@@ -195,9 +195,9 @@ test('checks: tool names in allowed-tools and agent tools', (t) => {
     'agents/c.agent.yaml': 'name: c\ndescription: d\nbody: x\n',
   };
   assert.deepEqual(problemsOf(t, files), [
-    'agents/a.agent.yaml:4 unknown tool "Grpe" (did you mean "Grep"?); if it is yours, add it to tools in transcriber.yaml',
-    'skills/s.skill.yaml:4 unknown tool "Mine"; if it is yours, add it to tools in transcriber.yaml',
-    'skills/t.skill.yaml:4 unknown tool "Wirte" (did you mean "Write"?); if it is yours, add it to tools in transcriber.yaml',
+    'agents/a.agent.yaml:4 unknown tool "Grpe" (did you mean "Grep"?); if it is yours, add it to tools in templatify.yaml',
+    'skills/s.skill.yaml:4 unknown tool "Mine"; if it is yours, add it to tools in templatify.yaml',
+    'skills/t.skill.yaml:4 unknown tool "Wirte" (did you mean "Write"?); if it is yours, add it to tools in templatify.yaml',
   ]);
-  assert.equal(problemsOf(t, { ...files, 'transcriber.yaml': 'tools: [Mine, Wirte, Grpe]\n' }).length, 0);
+  assert.equal(problemsOf(t, { ...files, 'templatify.yaml': 'tools: [Mine, Wirte, Grpe]\n' }).length, 0);
 });

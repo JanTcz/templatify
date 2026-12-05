@@ -4,7 +4,7 @@ import path from 'node:path';
 
 /** A project folder with these files, removed after the test. */
 export function project(t, files = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cli-transcriber-')));
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'templatify-')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   write(dir, files);
   return dir;

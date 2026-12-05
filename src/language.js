@@ -177,7 +177,7 @@ function checkTools(doc, extra) {
   for (const tool of toolList(fm[key])) {
     const base = tool.replace(/\(.*\)$/, '');
     if (known.has(base) || /^mcp__[\w-]+(__[\w-]+)?$/.test(base)) continue;
-    out.push(problem(doc.file, doc.lineOf(['frontmatter', key]), `unknown tool "${base}"${suggest(base, known)}; if it is yours, add it to tools in transcriber.yaml`));
+    out.push(problem(doc.file, doc.lineOf(['frontmatter', key]), `unknown tool "${base}"${suggest(base, known)}; if it is yours, add it to tools in templatify.yaml`));
   }
   return out;
 }
