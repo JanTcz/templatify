@@ -52,7 +52,7 @@ body: |
 ```
 
 `templatify build` turns them into `.claude/skills/review/SKILL.md` (and
-`.claude/agents/…`, `.agents/skills/…` for Codex, or a plugin folder):
+`.claude/agents/…`, `.agents/skills/…` for Codex, Pi and others, or a plugin folder):
 [the whole example](examples/team), sources and output.
 
 When something is off, nothing is written and every problem is listed at once
@@ -238,7 +238,7 @@ a corpus of rules is shared, and most of it is unused in any one project.
 
 ```yaml
 sources: [skills, agents, partials, rules]   # default: the whole project
-targets: [claude, codex, "plugin:dist"]
+targets: [claude, agents, "plugin:dist"]
 tools: [MyDeployTool]
 models:                                      # each tier's model; default haiku, sonnet, opus
   cheap: claude-haiku-5-5
@@ -250,7 +250,7 @@ cli-transcriber generated are still known as generated.
 | Target | Skills | Agents |
 |---|---|---|
 | `claude` (default) | `.claude/skills/<name>/SKILL.md` | `.claude/agents/<name>.md` |
-| `codex` | `.agents/skills/<name>/SKILL.md` | not written: Codex subagents aren't Markdown |
+| `agents` (alias `codex`) | `.agents/skills/<name>/SKILL.md`, which Codex, Pi and other agents read | not written: Codex subagents aren't Markdown |
 | `plugin:<folder>` | `<folder>/skills/<name>/SKILL.md` | `<folder>/agents/<name>.md` |
 
 ## CLI

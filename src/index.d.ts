@@ -24,7 +24,7 @@ export interface Problem {
 export interface Config {
   /** Folders searched for *.skill.yaml, *.agent.yaml, *.partial.yaml, *.rule.yaml. */
   sources: string[];
-  /** claude, codex, plugin:<folder> */
+  /** claude, agents (codex is its alias), plugin:<folder> */
   targets: string[];
   /** Tool names of your own, besides Claude Code's and mcp__*. */
   tools: string[];
