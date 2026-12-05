@@ -101,7 +101,7 @@ test('errors: bad arguments and config exit 2, others are thrown', async (t) => 
     assert.match(r.err, /^templatify: /);
   }
   const config = await cli(['check'], { cwd });
-  assert.deepEqual([config.code, config.err], [2, 'templatify: templatify.yaml: unknown target "cursor"; targets are claude, codex and plugin:<folder>\n']);
+  assert.deepEqual([config.code, config.err], [2, 'templatify: templatify.yaml: unknown target "cursor"; targets are claude, agents (codex) and plugin:<folder>\n']);
   // A folder that doesn't exist is an empty project; a file where a folder must go is not ours to handle.
   assert.equal((await cli(['check', '--root=missing'], { cwd: project(t) })).code, 0);
   await assert.rejects(cli(['build'], { cwd: project(t, { ...BASIC, '.claude': 'a file' }) }), /ENOTDIR|EEXIST/);
