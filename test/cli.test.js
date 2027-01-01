@@ -30,10 +30,10 @@ test('build and check: JSON on a pipe, text on a terminal, exit codes', async (t
   const cwd = project(t, BASIC);
   const outdated = await cli(['check'], { cwd, tty: true });
   assert.equal(outdated.code, 1);
-  assert.equal(outdated.out, '.claude/agents/checker.md  missing\n.claude/skills/review/SKILL.md  missing\n✖ 2 outputs out of date: run templatify build\n');
+  assert.equal(outdated.out, '.agents/skills/review/SKILL.md  missing\n.claude/agents/checker.md  missing\n.claude/skills/review  missing\n✖ 3 outputs out of date: run templatify build\n');
   const built = await cli(['build'], { cwd });
-  assert.deepEqual([built.code, built.json().written.length], [0, 2]);
-  assert.equal((await cli(['build', '--text'], { cwd })).out, '✔ 0 files written, 0 removed, 2 unchanged\n');
+  assert.deepEqual([built.code, built.json().written.length], [0, 3]);
+  assert.equal((await cli(['build', '--text'], { cwd })).out, '✔ 0 files written, 0 removed, 3 unchanged\n');
   const ok = await cli(['check'], { cwd, tty: true });
   assert.deepEqual([ok.code, ok.out], [0, '✔ every source checks out and every output is up to date\n']);
   assert.equal((await cli(['check', '--json'], { cwd, tty: true })).json().ok, true);
@@ -42,7 +42,7 @@ test('build and check: JSON on a pipe, text on a terminal, exit codes', async (t
 test('text: problems, warnings, written and removed files', async (t) => {
   const cwd = project(t, { ...BASIC, 'partials/spare.partial.yaml': 'name: spare\nbody: x\n' });
   const first = await cli(['build', '--text'], { cwd });
-  assert.equal(first.out, 'partials/spare.partial.yaml:1  warning  partial "spare" is not used anywhere\n  wrote .claude/agents/checker.md\n  wrote .claude/skills/review/SKILL.md\n✔ 2 files written, 0 removed, 0 unchanged (1 warning)\n');
+  assert.equal(first.out, 'partials/spare.partial.yaml:1  warning  partial "spare" is not used anywhere\n  wrote .agents/skills/review/SKILL.md\n  wrote .claude/agents/checker.md\n  wrote .claude/skills/review\n✔ 3 files written, 0 removed, 0 unchanged (1 warning)\n');
   assert.match((await cli(['check', '--text'], { cwd })).out, /✔ every source checks out and every output is up to date \(1 warning\)\n$/);
   write(cwd, { 'agents/checker.agent.yaml': 'name: checker\ndescription: d\nbody: b\n' });
   const rewritten = await cli(['build', '--text'], { cwd });
@@ -125,6 +125,6 @@ test('the bin runs the CLI and sets the exit code', (t) => {
   const cwd = project(t, BASIC);
   const r = spawnSync(process.execPath, [BIN, 'check'], { cwd, encoding: 'utf8' });
   assert.equal(r.status, 1);
-  assert.equal(JSON.parse(r.stdout).outdated.length, 2);
+  assert.equal(JSON.parse(r.stdout).outdated.length, 3);
   assert.equal(spawnSync(process.execPath, [BIN, 'nope'], { cwd, encoding: 'utf8' }).status, 2);
 });

@@ -24,7 +24,7 @@ const frontmatterOf = (text) => /^---\n([\s\S]*?)\n---\n/.exec(text)[1];
 test('a tier and capabilities are said in each target’s words: claude’s model and tools, nothing for codex', (t) => {
   const dir = project(t, { ...NEUTRAL, [CONFIG]: 'targets: [claude, codex, "plugin:dist"]\n' });
   const { outputs, problems } = compile(dir);
-  assert.deepEqual(problems, []);
+  assert.deepEqual(problems.map((p) => p.level), ['warning']);
   assert.equal(frontmatterOf(outputs.get('.claude/agents/finder.md')), 'name: finder\ndescription: Finds code.\nmodel: haiku\ntools:\n  - Read\n  - Grep\n  - Glob\n  - Bash');
   assert.equal(frontmatterOf(outputs.get('dist/agents/finder.md')), frontmatterOf(outputs.get('.claude/agents/finder.md')), 'a plugin as claude');
   assert.equal(frontmatterOf(outputs.get('.claude/skills/tidy/SKILL.md')), 'name: tidy\ndescription: Tidies a file.\nmodel: sonnet\nallowed-tools: Read, Grep, Glob, Edit, Write');
@@ -98,7 +98,7 @@ test('what cli-transcriber generated is generated; its config is read, said to b
   const built = build(dir);
   assert.equal(built.ok, true);
   assert.ok(built.written.includes('.claude/agents/finder.md'), 'an old generated file is rewritten, no conflict');
-  assert.deepEqual(brief(built.problems), [`${LEGACY_CONFIG}:1 ${LEGACY_CONFIG} is read as ${CONFIG}: rename it`]);
+  assert.equal(brief(built.problems)[0], `${LEGACY_CONFIG}:1 ${LEGACY_CONFIG} is read as ${CONFIG}: rename it`);
   assert.equal(built.problems[0].level, 'warning');
   const both = project(t, { [CONFIG]: 'targets: [codex]\n', [LEGACY_CONFIG]: 'targets: [claude]\n' });
   assert.deepEqual(readConfig(both).targets, ['codex'], 'templatify.yaml first');

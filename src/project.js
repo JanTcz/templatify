@@ -20,6 +20,9 @@ const CLAUDE_MD = 'CLAUDE.md';
 
 // The agents that read .agents/skills (Codex, Pi, others) are one target: agents, and codex as its alias.
 const AGENTS_TARGETS = ['agents', 'codex'];
+// What only Claude Code reads in a skill's frontmatter: a skill with any of these is a copy for Claude, not a link to the neutral one.
+export const CLAUDE_KEYS = ['model', 'allowed-tools', 'context', 'agent'];
+const NEUTRAL_SKILLS = '.agents/skills';
 
 /** Where each target puts skills and agents; agents only where the agent reads Markdown ones. */
 export function targetDirs(target) {
@@ -32,6 +35,9 @@ export function targetDirs(target) {
 
 export class ConfigError extends Error {}
 
+/** A target's name as the config spells it once: codex is agents. */
+const targetKey = (t) => (AGENTS_TARGETS.includes(t) ? 'agents' : t);
+
 const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** The config's file: templatify.yaml, else the old transcriber.yaml, else none. */
@@ -42,7 +48,7 @@ function configFile(root) {
 /** templatify.yaml, or the defaults: sources everywhere, output for Claude Code, Claude Code's models. */
 export function readConfig(root) {
   const name = configFile(root);
-  const defaults = { sources: ['.'], targets: ['claude'], tools: [], models: { ...DEFAULT_MODELS } };
+  const defaults = { sources: ['.'], targets: ['claude'], tools: [], models: { ...DEFAULT_MODELS }, symlinks: true, target_models: {} };
   if (!name) return defaults;
   const file = path.join(root, name);
   let raw;
@@ -51,10 +57,14 @@ export function readConfig(root) {
   } catch (err) {
     throw new ConfigError(`${CONFIG}: ${err.message.split('\n')[0]}`);
   }
-  const config = { ...defaults, ...raw, models: { ...DEFAULT_MODELS, ...modelsOf(raw.models) } };
+  const config = { ...defaults, ...raw, models: { ...DEFAULT_MODELS, ...modelsOf(raw.models) }, target_models: targetModelsOf(raw.target_models) };
   for (const key of Object.keys(raw)) {
-    if (!(key in defaults)) throw new ConfigError(`${CONFIG}: unknown setting "${key}"; settings are sources, targets, tools, models`);
-    if (key === 'models') continue;
+    if (!(key in defaults)) throw new ConfigError(`${CONFIG}: unknown setting "${key}"; settings are sources, targets, tools, models, target_models, symlinks`);
+    if (key === 'models' || key === 'target_models') continue;
+    if (key === 'symlinks') {
+      if (typeof raw.symlinks !== 'boolean') throw new ConfigError(`${CONFIG}: symlinks must be true or false`);
+      continue;
+    }
     if (!Array.isArray(raw[key]) || !raw[key].every((v) => typeof v === 'string')) throw new ConfigError(`${CONFIG}: ${key} must be a list of text`);
   }
   checkTargets(config.targets);
@@ -70,6 +80,14 @@ function modelsOf(models) {
   return models;
 }
 
+/** The per-target model tables, by target (codex is agents), each a map of tiers to that harness's model name. */
+function targetModelsOf(tables) {
+  if (tables === undefined) return {};
+  const ok = isMap(tables) && Object.entries(tables).every(([target, table]) => targetDirs(target) && isMap(table) && Object.entries(table).every(([tier, model]) => TIERS.includes(tier) && typeof model === 'string'));
+  if (!ok) throw new ConfigError(`${CONFIG}: target_models must map a target to a map of tiers (${TIERS.join(', ')}) to model names`);
+  return Object.fromEntries(Object.entries(tables).map(([target, table]) => [targetKey(target), table]));
+}
+
 function checkTargets(targets) {
   for (const t of targets) {
     if (!targetDirs(t)) throw new ConfigError(`${CONFIG}: unknown target "${t}"; targets are claude, agents (codex) and plugin:<folder>`);
@@ -80,7 +98,7 @@ function checkTargets(targets) {
 const saysClaude = (target) => !AGENTS_TARGETS.includes(target);
 
 /** The frontmatter of a skill or agent for a target: its tier and capabilities in the target's words, then its own fields. */
-function frontmatter(doc, target, models) {
+function frontmatter(doc, target, models, targetModels) {
   const fm = { name: doc.name, description: doc.data.description };
   if (saysClaude(target)) {
     if (doc.data.tier) fm.model = models[doc.data.tier];
@@ -90,15 +108,17 @@ function frontmatter(doc, target, models) {
       else fm['allowed-tools'] = tools.join(', ');
     }
   }
-  Object.assign(fm, doc.data.frontmatter);
+  else if (doc.data.tier && targetModels[doc.data.tier]) fm.model = targetModels[doc.data.tier];
+  const own = Object.entries(doc.data.frontmatter ?? {}).filter(([key]) => saysClaude(target) || !CLAUDE_KEYS.includes(key));
+  Object.assign(fm, Object.fromEntries(own));
   return `---\n${stringify(fm, { lineWidth: 0 }).trimEnd()}\n---\n`;
 }
 
 const generatedLine = (doc) => `${HEADER} ${doc.file}: edit the source, then run templatify build. -->`;
 
 /** The Markdown file of a skill or agent, for a target (claude by default) and its tiers' models. */
-export function render(doc, registry, { target = 'claude', models = DEFAULT_MODELS } = {}) {
-  return `${frontmatter(doc, target, models)}\n${generatedLine(doc)}\n\n${renderBody(doc, registry)}\n`;
+export function render(doc, registry, { target = 'claude', models = DEFAULT_MODELS, targetModels = {} } = {}) {
+  return `${frontmatter(doc, target, models, targetModels)}\n${generatedLine(doc)}\n\n${renderBody(doc, registry)}\n`;
 }
 
 /** AGENTS.md of a project's instructions, and CLAUDE.md importing it when Claude Code is a target. */
@@ -117,7 +137,7 @@ export function compile(root, given = {}) {
   const read = readConfig(root);
   if (given.targets) checkTargets(given.targets);
   const config = { ...read, targets: given.targets ?? read.targets, models: { ...read.models, ...modelsOf(given.models) } };
-  const skip = config.targets.flatMap((t) => Object.values(targetDirs(t)).filter(Boolean));
+  const skip = [...effective(config.targets).flatMap((t) => Object.values(targetDirs(t)).filter(Boolean))];
   const problems = [];
   const docs = [];
   for (const file of discover(root, config.sources, skip)) {
@@ -146,34 +166,94 @@ export function compile(root, given = {}) {
   if (problems.some((p) => p.level === 'error')) return { config, docs, registry, problems, outputs: null };
 
   const outputs = new Map();
-  for (const target of config.targets) {
+  const links = new Map();
+  for (const target of effective(config.targets)) {
     const dirs = targetDirs(target);
-    const as = { target, models: config.models };
-    for (const doc of registry.skill.values()) outputs.set(`${dirs.skills}/${doc.name}/SKILL.md`, render(doc, registry, as));
+    const as = { target, models: config.models, targetModels: config.target_models[targetKey(target)] ?? {} };
+    for (const doc of registry.skill.values()) {
+      const rel = `${dirs.skills}/${doc.name}`;
+      if (target === 'claude' && config.symlinks && !carriesClaudeKeys(doc)) links.set(rel, `../../${NEUTRAL_SKILLS}/${doc.name}`);
+      else outputs.set(`${rel}/SKILL.md`, render(doc, registry, as));
+    }
     if (dirs.agents) for (const doc of registry.agent.values()) outputs.set(`${dirs.agents}/${doc.name}.md`, render(doc, registry, as));
   }
+  problems.push(...missingModels(config, registry));
   if (first) for (const [rel, content] of instructionsOutputs(first, registry, config.targets)) outputs.set(rel, content);
-  return { config, docs, registry, problems, outputs };
+  return { config, docs, registry, problems, outputs, links };
+}
+
+/** The targets written: claude always brings the neutral .agents/skills its skills are linked to or copied from. */
+function effective(targets) {
+  const keys = new Set(targets.map(targetKey));
+  const all = keys.has('claude') ? new Set(['agents', ...keys]) : keys;
+  return [...all];
+}
+
+/** Does a skill say anything only Claude Code reads: a tier, capabilities, or one of Claude's own keys? */
+function carriesClaudeKeys(doc) {
+  return Boolean(doc.data.tier || doc.data.capabilities || Object.keys(doc.data.frontmatter ?? {}).some((k) => CLAUDE_KEYS.includes(k)));
+}
+
+/** One warning per named target that has skills with a tier it gives no model for (ruler's rule: no field, and say so once). */
+function missingModels(config, registry) {
+  const out = [];
+  for (const target of new Set(config.targets.map(targetKey))) {
+    if (target !== 'agents') continue;
+    const table = config.target_models.agents ?? {};
+    const tiers = TIERS.filter((tier) => !table[tier] && [...registry.skill.values()].some((d) => d.data.tier === tier));
+    if (tiers.length) {
+      out.push(problem(CONFIG, 1, `target ${target}: no model for tier ${tiers.join(', ')}, so its skills carry no model field; set target_models.${target} in ${CONFIG}`, 'warning'));
+    }
+  }
+  return out;
 }
 
 const isGenerated = (content) => content.includes(HEADER) || content.includes(LEGACY_HEADER);
 
 /** Generated files in the target folders that no source produces any more. */
-function stale(root, config, outputs) {
+function stale(root, config, outputs, links) {
   // The instructions' files at the root, and every skill and agent file in each target's folders.
   const candidates = new Set([AGENTS_MD, CLAUDE_MD]);
-  for (const target of config.targets) {
+  for (const target of effective(config.targets)) {
     const dirs = targetDirs(target);
     const skills = path.join(root, dirs.skills);
-    if (fs.existsSync(skills)) for (const d of fs.readdirSync(skills)) candidates.add(`${dirs.skills}/${d}/SKILL.md`);
+    if (fs.existsSync(skills)) for (const d of fs.readdirSync(skills)) if (!lstat(path.join(skills, d))?.isSymbolicLink()) candidates.add(`${dirs.skills}/${d}/SKILL.md`);
     const agents = dirs.agents && path.join(root, dirs.agents);
     if (agents && fs.existsSync(agents)) for (const f of fs.readdirSync(agents)) if (f.endsWith('.md')) candidates.add(`${dirs.agents}/${f}`);
   }
   const found = [...candidates].filter((rel) => {
     const abs = path.join(root, rel);
-    return !outputs.has(rel) && fs.existsSync(abs) && isGenerated(fs.readFileSync(abs, 'utf8'));
+    return !outputs.has(rel) && !links.has(path.posix.dirname(rel)) && fs.existsSync(abs) && isGenerated(fs.readFileSync(abs, 'utf8'));
   });
+  // Links this made: into the neutral skills, and no longer wanted. Any other link is someone else's.
+  for (const target of effective(config.targets)) {
+    const skills = path.join(root, targetDirs(target).skills);
+    if (!fs.existsSync(skills)) continue;
+    for (const d of fs.readdirSync(skills)) {
+      const rel = `${targetDirs(target).skills}/${d}`;
+      if (!links.has(rel) && !outputs.has(`${rel}/SKILL.md`) && ours(path.join(skills, d))) found.push(rel);
+    }
+  }
   return found.sort();
+}
+
+const lstat = (abs) => {
+  try {
+    return fs.lstatSync(abs);
+  } catch {
+    return null;
+  }
+};
+
+/** A symlink that points into the neutral skills folder: one this wrote. */
+function ours(abs) {
+  return lstat(abs)?.isSymbolicLink() && fs.readlinkSync(abs).includes(`${NEUTRAL_SKILLS}/`);
+}
+
+/** A skill folder holding only a generated SKILL.md: a copy this wrote, safe to turn into a link. */
+function generatedOnly(dir) {
+  const files = fs.readdirSync(dir);
+  return files.length === 1 && files[0] === 'SKILL.md' && isGenerated(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'));
 }
 
 /**
@@ -184,7 +264,8 @@ export function plan(root, compiled) {
   const out = { create: [], update: [], unchanged: [], remove: [], conflicts: [] };
   for (const [rel, content] of compiled.outputs) {
     const abs = path.join(root, rel);
-    if (!fs.existsSync(abs)) out.create.push(rel);
+    if (lstat(path.dirname(abs))?.isSymbolicLink()) out.update.push(rel);
+    else if (!fs.existsSync(abs)) out.create.push(rel);
     else {
       const current = fs.readFileSync(abs, 'utf8');
       if (current === content) out.unchanged.push(rel);
@@ -192,7 +273,15 @@ export function plan(root, compiled) {
       else out.update.push(rel);
     }
   }
-  out.remove = stale(root, compiled.config, compiled.outputs);
+  for (const [rel, want] of compiled.links) {
+    const abs = path.join(root, rel);
+    const here = lstat(abs);
+    if (!here) out.create.push(rel);
+    else if (here.isSymbolicLink()) (fs.readlinkSync(abs) === want ? out.unchanged : out.update).push(rel);
+    else if (here.isDirectory() && generatedOnly(abs)) out.update.push(rel);
+    else out.conflicts.push(rel);
+  }
+  out.remove = stale(root, compiled.config, compiled.outputs, compiled.links);
   return out;
 }
 
@@ -205,13 +294,28 @@ export function build(root, { force = false } = {}) {
     const problems = changes.conflicts.map((rel) => problem(rel, 1, 'exists and was not generated by templatify; move it into a source, or run with --force to overwrite it'));
     return { op: 'build', ok: false, problems: [...compiled.problems, ...problems] };
   }
+  // Links first out of the way: a file is never written through one into the neutral skills.
+  for (const rel of changes.remove) {
+    const abs = path.join(root, rel);
+    if (lstat(abs)?.isSymbolicLink()) fs.unlinkSync(abs);
+  }
   for (const rel of [...changes.create, ...changes.update, ...changes.conflicts]) {
-    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
-    fs.writeFileSync(path.join(root, rel), compiled.outputs.get(rel));
+    const abs = path.join(root, rel);
+    if (compiled.links.has(rel)) {
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.rmSync(abs, { recursive: true, force: true });
+      fs.symlinkSync(compiled.links.get(rel), abs);
+      continue;
+    }
+    if (lstat(path.dirname(abs))?.isSymbolicLink()) fs.unlinkSync(path.dirname(abs));
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, compiled.outputs.get(rel));
   }
   for (const rel of changes.remove) {
-    fs.rmSync(path.join(root, rel));
-    const dir = path.dirname(path.join(root, rel));
+    const abs = path.join(root, rel);
+    if (!lstat(abs)) continue;
+    fs.rmSync(abs);
+    const dir = path.dirname(abs);
     if (rel.endsWith('/SKILL.md') && fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
   }
   return {
