@@ -72,5 +72,5 @@ test('the npm package ships the plugin', () => {
   assert.deepEqual(pkg.files, ['src', 'bin', 'agents']);
   assert.equal(pkg.bin.templatify, './bin/templatify.js');
   assert.deepEqual(Object.keys(pkg.dependencies), ['yaml']);
-  assert.ok(check(project({ after() {} }, BASIC)).outdated.length === 2);
+  assert.ok(check(project({ after() {} }, BASIC)).outdated.length === 3);
 });

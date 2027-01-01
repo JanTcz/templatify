@@ -27,7 +27,7 @@ test('looseMarkers, placeholdersIn, suggest', () => {
 });
 
 test('rendering: partials with params and defaults, indentation, names, escapes', (t) => {
-  const out = outputOf(t, BASIC, '.claude/skills/review/SKILL.md');
+  const out = outputOf(t, BASIC, '.agents/skills/review/SKILL.md');
   assert.equal(body(out), '# Review\n\n1. Read it.\n   Every finding needs a source.\n   A file and line will do.\nAsk checker.\n');
   const files = {
     ...BASIC,
@@ -43,7 +43,7 @@ body: |
 `,
     'partials/inline.partial.yaml': 'name: inline\nparams:\n  who: { default: "Al" }\nbody: "hi {{who}} \\\\{{x}}"\n',
   };
-  assert.equal(body(outputOf(t, files, '.claude/skills/review/SKILL.md')), 'Note: hi Al {{x}} and hi Bo {{x}}.\nEvery claim needs a source.\nA file and line will do.\n\n{{partial:cite}} ${{ github.sha }}\n');
+  assert.equal(body(outputOf(t, files, '.agents/skills/review/SKILL.md')), 'Note: hi Al {{x}} and hi Bo {{x}}.\nEvery claim needs a source.\nA file and line will do.\n\n{{partial:cite}} ${{ github.sha }}\n');
 });
 
 test('rendering: partials inside partials, params passed on, values are text', (t) => {
@@ -53,7 +53,7 @@ test('rendering: partials inside partials, params passed on, values are text', (
     'partials/inner.partial.yaml': 'name: inner\nparams:\n  - name: who\nbody: |\n  - one {{who}}\n\n  - two\n',
   };
   // A blank line in an indented partial stays blank, without trailing spaces.
-  assert.equal(body(outputOf(t, files, '.claude/skills/s/SKILL.md')), 'Outer for s:\n  - one admin {{partial:x}}\n\n  - two\n');
+  assert.equal(body(outputOf(t, files, '.agents/skills/s/SKILL.md')), 'Outer for s:\n  - one admin {{partial:x}}\n\n  - two\n');
 });
 
 test('rendering: a rule is its body, as it is, where its marker is', (t) => {
@@ -85,11 +85,11 @@ body: |
   assert.deepEqual(compiled.problems, []);
   const indented = RULE_BODY.split('\n').map((l) => (l ? `  ${l}` : l)).join('\n');
   assert.equal(
-    body(compiled.outputs.get('.claude/skills/s/SKILL.md')),
+    body(compiled.outputs.get('.agents/skills/s/SKILL.md')),
     `# Work\n\n${RULE_BODY}\n\n- Always: Cite a file and line for every claim.\n${indented}\n\nHouse rules: Cite a file and line for every claim. Keep {{partial:nope}}, \\{{x}} and {{skill:ghost}} as they are.\n`,
   );
   // Rules are sources, not outputs.
-  assert.deepEqual([...compiled.outputs.keys()], ['.claude/skills/s/SKILL.md']);
+  assert.deepEqual([...compiled.outputs.keys()], ['.agents/skills/s/SKILL.md']);
 });
 
 test('checks: a rule is imported, used, exists, is defined once and stands alone when it has several lines', (t) => {

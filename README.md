@@ -242,7 +242,36 @@ targets: [claude, agents, "plugin:dist"]
 tools: [MyDeployTool]
 models:                                      # each tier's model; default haiku, sonnet, opus
   cheap: claude-haiku-5-5
+target_models:                               # other harnesses' models per tier (default: none)
+  agents:
+    cheap: gpt-5-mini
+symlinks: true                               # false: copy Claude's skills instead of linking them
 ```
+
+### Where skills go, and who reads them
+
+`.agents/skills/<name>/SKILL.md` is canonical: with the `claude` target, every skill is written there, with neutral
+frontmatter (`name`, `description`, and your own `license`, `metadata`). Claude Code reads only `.claude/skills`, so
+templatify links `.claude/skills/<name>` to `../../.agents/skills/<name>`, unless the skill carries Claude-only keys
+(a `tier`, `capabilities`, or `model`, `allowed-tools`, `context`, `agent` in its `frontmatter`): then it is a real copy
+with Claude's frontmatter. `templatify check` verifies both (a link pointing right, a copy up to date). Where symlinks
+fail (Windows, some CI checkouts) set `symlinks: false`: every skill is copied.
+
+| Harness | Reads skills from | Sources |
+|---|---|---|
+| Claude Code | `.claude/skills` (follows a symlinked skill entry) | https://code.claude.com/docs/en/skills |
+| Codex | `.agents/skills` | https://learn.chatgpt.com/docs/build-skills |
+| Gemini CLI | `.agents/skills` | https://geminicli.com/docs/cli/skills/ |
+| OpenCode | `.agents/skills` | https://opencode.ai/docs/skills/ |
+| Pi | `.agents/skills` | https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/skills.md |
+
+### Models
+
+A skill's `tier` (`cheap`, `mid`, `strong`) is Claude's `haiku`, `sonnet`, `opus` (or `models`) in Claude's files. For
+another harness, `target_models.<target>` maps tiers to that harness's names (OpenCode `provider/model`, Gemini a model
+name, Codex the subagent TOML's `model`), written as `model` in the neutral skill. A target named in `targets` that has
+skills with a tier it gives no model for gets no `model` field for them, and one warning: the harness then uses its own
+default (the rule ruler follows too). A skill that gets a model this way is a copy for Claude, never a link.
 
 A `transcriber.yaml` (this tool's old name, cli-transcriber) is still read, with a warning to rename it, and the files
 cli-transcriber generated are still known as generated.

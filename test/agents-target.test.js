@@ -20,7 +20,7 @@ test('a config naming agents is read, and builds what codex builds', (t) => {
   assert.deepEqual(readConfig(viaAgents).targets, ['agents']);
   const a = compile(viaAgents);
   const c = compile(viaCodex);
-  assert.deepEqual(a.problems, []);
+  assert.deepEqual(a.problems.map((p) => [p.level, p.message]), [['warning', 'target agents: no model for tier mid, so its skills carry no model field; set target_models.agents in templatify.yaml']], 'a tier with no model for this target, said once');
   assert.deepEqual([...a.outputs.keys()], ['.agents/skills/tidy/SKILL.md'], 'the skill only, no subagents');
   assert.deepEqual([...a.outputs], [...c.outputs], 'the same files with the same content');
   assert.equal(a.outputs.get('.agents/skills/tidy/SKILL.md').split('\n')[2], 'description: Tidies a file.', 'no model or tools in the Agent Skills frontmatter');
